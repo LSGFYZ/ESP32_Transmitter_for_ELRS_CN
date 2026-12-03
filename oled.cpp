@@ -38,6 +38,30 @@ static int getUiTextWidth(const char* source) {
     display.setFont(previousFont);
     return width;
 }
+
+// 仅在 Packet Rate 菜单中隐藏 dBm 灵敏度说明；不修改模块传来的原始选项
+static void getDisplayChoiceText(const crsfParameter& menuItem,
+                                 int choiceIndex,
+                                 char* output,
+                                 size_t outputSize) {
+    if (outputSize == 0) return;
+
+    const char* source = menuItem.choices[choiceIndex].text;
+    if (strcmp(menuItem.label, "Packet Rate") != 0) {
+        snprintf(output, outputSize, "%s", source);
+        return;
+    }
+
+    size_t i = 0;
+    while (source[i] != '\0' && source[i] != '(' && i < outputSize - 1) {
+        output[i] = source[i];
+        i++;
+    }
+    while (i > 0 && output[i - 1] == ' ') {
+        i--;
+    }
+    output[i] = '\0';
+}
 static void printUiText(const char* source) {
     const char* translated = translateUiText(source);
     if (translated == source) { display.print(source); return; }
@@ -418,7 +442,11 @@ void drawMenuItem(const crsfParameter& menuItem, int offsetX, int offsetY) {
             centerX = (OLED_WIDTH - textWidth) / 2;
             drawUiStr(OLED_X_OFFSET + centerX + offsetX, OLED_Y_OFFSET + 15 + offsetY, menuItem.label);
             display.setFont(u8g2_font_NokiaSmallPlain_tr);                
-            drawScrollingMenuValue(menuItem.choices[menuItem.currentVal].text, OLED_X_OFFSET + 6 + offsetX, OLED_Y_OFFSET + 30 + offsetY, 62);
+            char displayText[64];
+            getDisplayChoiceText(menuItem, menuItem.currentVal,
+                                 displayText, sizeof(displayText));
+            drawScrollingMenuValue(displayText, OLED_X_OFFSET + 6 + offsetX,
+                                   OLED_Y_OFFSET + 30 + offsetY, 62);
             break;   
     }
     display.setMaxClipWindow(); // 重置裁剪窗口
@@ -492,7 +520,7 @@ void drawEditValue(const crsfParameter& menuItem, int32_t editValue, int offsetX
     int textWidth, centerX;
     float floatVal;
     static const int tenToThePowerOf[] = {1,10,100,1000,10000,100000,1000000,10000000,100000000,1000000000};
-    char buffer[32];
+    char buffer[64];
     display.setFont(u8g2_font_NokiaSmallPlain_tr); 
     
     switch (menuItem.type) {
@@ -511,11 +539,24 @@ void drawEditValue(const crsfParameter& menuItem, int32_t editValue, int offsetX
             drawUiStr(OLED_X_OFFSET + centerX + offsetX, OLED_Y_OFFSET + 31 + offsetY, buffer);
             break;            
         case CRSF_TEXT_SELECTION:
-            display.setClipWindow(OLED_X_OFFSET+10, OLED_Y_OFFSET+15, OLED_X_OFFSET+OLED_WIDTH-10, OLED_Y_OFFSET+OLED_HEIGHT-1);
-            snprintf(buffer, sizeof(buffer), "%s%s", menuItem.choices[editValue].text, menuItem.units);
-            textWidth = getUiTextWidth(buffer);
-            centerX = (OLED_WIDTH - textWidth) / 2;
-            drawUiStr(OLED_X_OFFSET + centerX + offsetX, OLED_Y_OFFSET + 31 + offsetY, buffer);
+            display.setClipWindow(OLED_X_OFFSET+10, OLED_Y_OFFSET+15,
+                                  OLED_X_OFFSET+OLED_WIDTH-10,
+                                  OLED_Y_OFFSET+OLED_HEIGHT-1);
+
+            // 仅过滤显示文本，原始选项仍保持完整
+            getDisplayChoiceText(menuItem, editValue, buffer, sizeof(buffer));
+
+            // 保留参数单位，并确保不会超出缓冲区
+            {
+                size_t used = strlen(buffer);
+                if (used < sizeof(buffer) - 1) {
+                    snprintf(buffer + used, sizeof(buffer) - used, "%s", menuItem.units);
+                }
+            }
+
+            // 与原版一致：选项过长时自动横向滚动
+            drawScrollingMenuValue(buffer, OLED_X_OFFSET + 6 + offsetX,
+                                   OLED_Y_OFFSET + 31 + offsetY, 62);
             break;   
     }
     display.setMaxClipWindow();
