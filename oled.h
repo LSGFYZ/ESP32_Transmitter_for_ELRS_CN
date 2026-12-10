@@ -44,7 +44,7 @@ const int OLED_Y_OFFSET = 12; // Visible 72x40 area starts at Y=12 in the 128x64
 const int OLED_WIDTH = 72;
 const int OLED_HEIGHT = 40;
 
-enum displayState {MAIN_PAGE, ELRS_STATS, ELRS_MENU, CHANNEL_OUTPUTS, CHANNEL_MENU, BT_JOYSTICK, MODEL_FINDER, CALIBRATION};
+enum displayState {MAIN_PAGE, ELRS_STATS, ELRS_MENU, CHANNEL_OUTPUTS, CHANNEL_MENU, RF_MODULE_SETTINGS, BT_JOYSTICK, MODEL_FINDER, CALIBRATION};
 extern displayState currentScreen; 
 extern displayState lastScreen;
 enum menuMode { MENU_BROWSE, MENU_EDIT };
@@ -60,6 +60,7 @@ void drawHomeScreen(float voltage, bool aircraftVoltageMode, int telemetryState,
 void drawElrsStatsScreen(const ELRS& elrs);
 void drawChannelOutputsScreen(int16_t channels[], int16_t min, int16_t max);
 void drawBtJoystickScreen(bool btJoystickActive);
+void drawRfModuleSettingsScreen(uint8_t currentType);
 
 void drawCalibrationScreen(int stage, int secondsLeft);
 
