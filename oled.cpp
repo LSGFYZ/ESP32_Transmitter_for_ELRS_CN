@@ -295,16 +295,39 @@ void drawRfModuleSettingsScreen(uint8_t currentType) {
     display.drawUTF8(OLED_X_OFFSET + (OLED_WIDTH - titleWidth) / 2,
                      OLED_Y_OFFSET + 10, title);
 
-    const char* option = (rfModuleSelection == 0) ? "内置高频头" : "外置高频头";
-    int16_t optionWidth = display.getUTF8Width(option);
-    display.drawUTF8(OLED_X_OFFSET + (OLED_WIDTH - optionWidth) / 2,
-                     OLED_Y_OFFSET + 25, option);
+    // 两个并排选项框：选中项反白，并用小箭头指示。
+    // 72x40 小屏采用短标签，避免文字拥挤。
+    const int16_t boxY = OLED_Y_OFFSET + 16;
+    const int16_t boxH = 18;
+    const int16_t boxW = 31;
+    const int16_t leftX = OLED_X_OFFSET + 3;
+    const int16_t rightX = OLED_X_OFFSET + 38;
 
-    display.setFont(u8g2_font_5x7_tr);
-    const char* hint = "LEFT/RIGHT  OK";
-    int16_t hintWidth = display.getStrWidth(hint);
-    display.drawStr(OLED_X_OFFSET + (OLED_WIDTH - hintWidth) / 2,
-                    OLED_Y_OFFSET + 38, hint);
+    display.setFont(u8g2_font_wqy12_t_gb2312);
+    const char* labels[2] = {"内置", "外置"};
+    const int16_t boxX[2] = {leftX, rightX};
+
+    for (uint8_t i = 0; i < 2; ++i) {
+        const bool selected = (rfModuleSelection == i);
+        if (selected) {
+            display.drawBox(boxX[i], boxY, boxW, boxH);
+            display.setDrawColor(0);
+        } else {
+            display.drawFrame(boxX[i], boxY, boxW, boxH);
+            display.setDrawColor(1);
+        }
+
+        const int16_t labelWidth = display.getUTF8Width(labels[i]);
+        const int16_t labelX = boxX[i] + (boxW - labelWidth) / 2;
+        display.drawUTF8(labelX, boxY + 13, labels[i]);
+        display.setDrawColor(1);
+    }
+
+    // 箭头指向当前选中的选项框。
+    const int16_t arrowCenterX = boxX[rfModuleSelection] + boxW / 2;
+    display.drawTriangle(arrowCenterX - 3, OLED_Y_OFFSET + 13,
+                         arrowCenterX + 3, OLED_Y_OFFSET + 13,
+                         arrowCenterX, OLED_Y_OFFSET + 10);
     display.sendBuffer();
     lastScreen = currentScreen;
 }
