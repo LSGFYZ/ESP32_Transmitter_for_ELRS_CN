@@ -1188,12 +1188,11 @@ void setup()
     // Serial output over USB (Uart6)
     Serial.begin(9600);
 
-// CRSF over Uart1
-#ifdef ELRS_HALF_DUPLEX
-    crsfClass.begin(ELRS_RX, ELRS_TX, true);
-#else
-    crsfClass.begin(ELRS_RX, ELRS_TX, false);
-#endif
+// CRSF UART mode is selected from the saved system-menu setting.
+// Internal module: GPIO20 RX + GPIO21 TX (full duplex).
+// External module: GPIO21 shared TX/RX (half duplex).
+    const bool useExternalModule = (transmitter.globalSettings.rfModuleType == 1);
+    crsfClass.begin(ELRS_RX, ELRS_TX, useExternalModule);
     delay(3000);
 }
 
