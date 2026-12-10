@@ -302,10 +302,11 @@ void drawRfModuleSettingsScreen(uint8_t currentType) {
         rfModuleTransitionActive = true;
     }
 
+    // 与 ELRS MENU_EDIT 使用相同的横向切换节奏和布局比例。
     const unsigned long transitionDuration = 180;
     float progress = 1.0f;
     if (rfModuleTransitionActive) {
-        unsigned long elapsed = now - rfModuleTransitionStart;
+        const unsigned long elapsed = now - rfModuleTransitionStart;
         if (elapsed >= transitionDuration) {
             rfModuleTransitionActive = false;
         } else {
@@ -316,60 +317,50 @@ void drawRfModuleSettingsScreen(uint8_t currentType) {
     display.clearBuffer();
     display.setDrawColor(1);
 
-    // 标题沿用其他状态页的居中标题布局。
+    // 完整复刻 ELRS 参数编辑页：标签压在大方框上沿，方框占据主体区域。
+    display.drawFrame(OLED_X_OFFSET, OLED_Y_OFFSET + 14, 72, 26);
     display.setFont(u8g2_font_wqy12_t_gb2312);
-    const char* title = "高频头类型";
-    int16_t titleWidth = display.getUTF8Width(title);
-    display.drawUTF8(OLED_X_OFFSET + (OLED_WIDTH - titleWidth) / 2,
-                     OLED_Y_OFFSET + 10, title);
+    display.drawUTF8(OLED_X_OFFSET + 3, OLED_Y_OFFSET + 12, "高频头类型");
 
-    // 一体式选择框：边框、左右箭头共用系统菜单的 72x26 区域。
-    const int16_t frameX = OLED_X_OFFSET;
-    const int16_t frameY = OLED_Y_OFFSET + 14;
-    display.drawFrame(frameX, frameY, OLED_WIDTH, 26);
-
-    // 中央文字区域避开两侧箭头；切换时旧选项滑出、新选项滑入。
+    // 文字使用 ELRS 选择参数相同的中线和基线；切换时整项横向滑动。
     display.setFont(u8g2_font_wqy12_t_gb2312);
     const char* currentText = (rfModuleSelection == 0) ? "内置" : "外置";
     const char* previousText = (rfModuleTransitionFrom == 0) ? "内置" : "外置";
     const int16_t centerX = OLED_X_OFFSET + OLED_WIDTH / 2;
     const int16_t textY = OLED_Y_OFFSET + 31;
-    const int16_t textWidth = display.getUTF8Width(currentText);
+    const int16_t currentWidth = display.getUTF8Width(currentText);
     const int16_t previousWidth = display.getUTF8Width(previousText);
-    const int16_t travel = 22;
 
-    display.setClipWindow(OLED_X_OFFSET + 7, OLED_Y_OFFSET + 15,
-                          OLED_X_OFFSET + OLED_WIDTH - 7, OLED_Y_OFFSET + 39);
+    display.setClipWindow(OLED_X_OFFSET + 10, OLED_Y_OFFSET + 15,
+                          OLED_X_OFFSET + OLED_WIDTH - 10, OLED_Y_OFFSET + OLED_HEIGHT - 1);
     if (rfModuleTransitionActive) {
-        const int16_t eased = (int16_t)(travel * progress);
+        const int16_t offset = (int16_t)(OLED_WIDTH * progress);
         const int8_t direction = (rfModuleSelection == 1) ? 1 : -1;
-        // 当前选项从切换方向的反侧滑入，上一项向切换方向滑出。
-        display.drawUTF8(centerX - previousWidth / 2 - direction * eased,
+        display.drawUTF8(centerX - previousWidth / 2 - direction * offset,
                          textY, previousText);
-        display.drawUTF8(centerX - textWidth / 2 + direction * (travel - eased),
+        display.drawUTF8(centerX - currentWidth / 2 + direction * (OLED_WIDTH - offset),
                          textY, currentText);
     } else {
-        display.drawUTF8(centerX - textWidth / 2, textY, currentText);
+        display.drawUTF8(centerX - currentWidth / 2, textY, currentText);
     }
-    // 将裁剪区域恢复为整屏，避免影响后续页面绘制。
-    display.setClipWindow(OLED_X_OFFSET, OLED_Y_OFFSET,
-                          OLED_X_OFFSET + OLED_WIDTH, OLED_Y_OFFSET + OLED_HEIGHT);
+    display.setMaxClipWindow();
 
-    // 箭头嵌入外框并与框体垂直居中，完全复用系统菜单的黑底白三角样式。
-    if (rfModuleSelection == 0) {
-        display.setDrawColor(0);
-        display.drawBox(OLED_X_OFFSET + 66, OLED_Y_OFFSET + 21, 6, 11);
-        display.setDrawColor(1);
-        display.drawTriangle(OLED_X_OFFSET + 67, OLED_Y_OFFSET + 22,
-                             OLED_X_OFFSET + 67, OLED_Y_OFFSET + 30,
-                             OLED_X_OFFSET + 72, OLED_Y_OFFSET + 26);
-    } else {
+    // 完全复用 ELRS MENU_EDIT 的左右箭头：6x11 黑色嵌入块 + 白色三角。
+    // 当前为内置，只允许向右切换；当前为外置，只允许向左切换。
+    if (rfModuleSelection == 1) {
         display.setDrawColor(0);
         display.drawBox(OLED_X_OFFSET, OLED_Y_OFFSET + 21, 6, 11);
         display.setDrawColor(1);
         display.drawTriangle(OLED_X_OFFSET + 5, OLED_Y_OFFSET + 22,
                              OLED_X_OFFSET + 5, OLED_Y_OFFSET + 30,
                              OLED_X_OFFSET, OLED_Y_OFFSET + 26);
+    } else {
+        display.setDrawColor(0);
+        display.drawBox(OLED_X_OFFSET + 66, OLED_Y_OFFSET + 21, 6, 11);
+        display.setDrawColor(1);
+        display.drawTriangle(OLED_X_OFFSET + 67, OLED_Y_OFFSET + 22,
+                             OLED_X_OFFSET + 67, OLED_Y_OFFSET + 30,
+                             OLED_X_OFFSET + 72, OLED_Y_OFFSET + 26);
     }
 
     display.sendBuffer();
