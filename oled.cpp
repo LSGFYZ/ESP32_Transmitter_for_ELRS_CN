@@ -280,52 +280,93 @@ void drawChannelOutputsScreen(int16_t channels[], int16_t min, int16_t max) {
 
 static uint8_t rfModuleSelection = 1;
 static bool rfModuleSelectionNeedsSync = true;
+static uint8_t rfModulePreviousSelection = 1;
+static unsigned long rfModuleTransitionStart = 0;
+static bool rfModuleTransitionActive = false;
 
 void drawRfModuleSettingsScreen(uint8_t currentType) {
     if (rfModuleSelectionNeedsSync) {
         rfModuleSelection = currentType > 1 ? 1 : currentType;
+        rfModulePreviousSelection = rfModuleSelection;
         rfModuleSelectionNeedsSync = false;
+        rfModuleTransitionActive = false;
+    }
+
+    const unsigned long now = millis();
+    if (rfModuleSelection != rfModulePreviousSelection) {
+        rfModulePreviousSelection = rfModuleSelection;
+        rfModuleTransitionStart = now;
+        rfModuleTransitionActive = true;
+    }
+
+    const unsigned long transitionDuration = 180;
+    float progress = 1.0f;
+    if (rfModuleTransitionActive) {
+        unsigned long elapsed = now - rfModuleTransitionStart;
+        if (elapsed >= transitionDuration) {
+            rfModuleTransitionActive = false;
+        } else {
+            progress = (float)elapsed / (float)transitionDuration;
+        }
     }
 
     display.clearBuffer();
     display.setDrawColor(1);
 
-    // 标题
+    // 标题沿用其他状态页的居中标题布局。
     display.setFont(u8g2_font_wqy12_t_gb2312);
     const char* title = "高频头类型";
     int16_t titleWidth = display.getUTF8Width(title);
     display.drawUTF8(OLED_X_OFFSET + (OLED_WIDTH - titleWidth) / 2,
                      OLED_Y_OFFSET + 10, title);
 
-    // 单选滚动布局：屏幕中间始终只显示当前选项。
-    const int16_t boxX = OLED_X_OFFSET + 16;
-    const int16_t boxY = OLED_Y_OFFSET + 17;
-    const int16_t boxW = 40;
-    const int16_t boxH = 17;
-    display.drawFrame(boxX, boxY, boxW, boxH);
+    // 一体式选择框：边框、左右箭头共用系统菜单的 72x26 区域。
+    const int16_t frameX = OLED_X_OFFSET;
+    const int16_t frameY = OLED_Y_OFFSET + 14;
+    display.drawFrame(frameX, frameY, OLED_WIDTH, 26);
 
-    const char* option = (rfModuleSelection == 0) ? "内置" : "外置";
-    int16_t optionWidth = display.getUTF8Width(option);
-    display.drawUTF8(boxX + (boxW - optionWidth) / 2,
-                     boxY + 13, option);
+    // 中央文字区域避开两侧箭头；切换时旧选项滑出、新选项滑入。
+    display.setFont(u8g2_font_wqy12_t_gb2312);
+    const char* currentText = (rfModuleSelection == 0) ? "内置" : "外置";
+    const char* previousText = (rfModulePreviousSelection == 0) ? "内置" : "外置";
+    const int16_t centerX = OLED_X_OFFSET + OLED_WIDTH / 2;
+    const int16_t textY = OLED_Y_OFFSET + 31;
+    const int16_t textWidth = display.getUTF8Width(currentText);
+    const int16_t previousWidth = display.getUTF8Width(previousText);
+    const int16_t travel = 22;
 
-    // 复用系统菜单原生左右箭头样式：黑色底框 + 白色三角形。
-    // 当前为内置时，显示右箭头，表示可以向右切换到外置。
+    display.setClipWindow(OLED_X_OFFSET + 7, OLED_Y_OFFSET + 15,
+                          OLED_X_OFFSET + OLED_WIDTH - 7, OLED_Y_OFFSET + 39);
+    if (rfModuleTransitionActive) {
+        const int16_t eased = (int16_t)(travel * progress);
+        const int8_t direction = (rfModuleSelection == 1) ? 1 : -1;
+        // 当前选项从切换方向的反侧滑入，上一项向切换方向滑出。
+        display.drawUTF8(centerX - previousWidth / 2 - direction * eased,
+                         textY, previousText);
+        display.drawUTF8(centerX - textWidth / 2 + direction * (travel - eased),
+                         textY, currentText);
+    } else {
+        display.drawUTF8(centerX - textWidth / 2, textY, currentText);
+    }
+    // 将裁剪区域恢复为整屏，避免影响后续页面绘制。
+    display.setClipWindow(OLED_X_OFFSET, OLED_Y_OFFSET,
+                          OLED_X_OFFSET + OLED_WIDTH, OLED_Y_OFFSET + OLED_HEIGHT);
+
+    // 箭头嵌入外框并与框体垂直居中，完全复用系统菜单的黑底白三角样式。
     if (rfModuleSelection == 0) {
         display.setDrawColor(0);
-        display.drawBox(OLED_X_OFFSET + 66, OLED_Y_OFFSET + 14, 5, 11);
+        display.drawBox(OLED_X_OFFSET + 66, OLED_Y_OFFSET + 21, 6, 11);
         display.setDrawColor(1);
-        display.drawTriangle(OLED_X_OFFSET + 67, OLED_Y_OFFSET + 15,
-                             OLED_X_OFFSET + 67, OLED_Y_OFFSET + 23,
-                             OLED_X_OFFSET + 71, OLED_Y_OFFSET + 19);
+        display.drawTriangle(OLED_X_OFFSET + 67, OLED_Y_OFFSET + 22,
+                             OLED_X_OFFSET + 67, OLED_Y_OFFSET + 30,
+                             OLED_X_OFFSET + 72, OLED_Y_OFFSET + 26);
     } else {
-        // 当前为外置时，显示左箭头，表示可以向左切换到内置。
         display.setDrawColor(0);
-        display.drawBox(OLED_X_OFFSET + 0, OLED_Y_OFFSET + 14, 5, 11);
+        display.drawBox(OLED_X_OFFSET, OLED_Y_OFFSET + 21, 6, 11);
         display.setDrawColor(1);
-        display.drawTriangle(OLED_X_OFFSET + 4, OLED_Y_OFFSET + 15,
-                             OLED_X_OFFSET + 4, OLED_Y_OFFSET + 23,
-                             OLED_X_OFFSET + 0, OLED_Y_OFFSET + 19);
+        display.drawTriangle(OLED_X_OFFSET + 5, OLED_Y_OFFSET + 22,
+                             OLED_X_OFFSET + 5, OLED_Y_OFFSET + 30,
+                             OLED_X_OFFSET, OLED_Y_OFFSET + 26);
     }
 
     display.sendBuffer();
