@@ -16,9 +16,9 @@
 // #define ELRS_PORT Serial1  // 串口号已在 crsf.h 中硬编码为 Serial0，此处仅作备注
 // 取消下面这行的注释以启用半双工模式（TX/RX 共用一根线）
 // 默认使用全双工模式（TX 和 RX 独立接线）
-//#define ELRS_HALF_DUPLEX
+#define ELRS_HALF_DUPLEX
 #define ELRS_TX   21    // ELRS 串口 TX 引脚 (GPIO21)
-#define ELRS_RX   20    // ELRS 串口 RX 引脚 (GPIO20)
+#define ELRS_RX   20    // 全双工 RX 引脚；半双工时软件自动改用 GPIO21
 
 // --- 摇杆模拟输入引脚 ---
 const uint8_t STICK_RIGHT_X  = 0;     // 右摇杆 X 轴 (ADC0)
