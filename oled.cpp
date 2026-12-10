@@ -289,45 +289,40 @@ void drawRfModuleSettingsScreen(uint8_t currentType) {
 
     display.clearBuffer();
     display.setDrawColor(1);
+
+    // 标题
     display.setFont(u8g2_font_wqy12_t_gb2312);
     const char* title = "高频头类型";
     int16_t titleWidth = display.getUTF8Width(title);
     display.drawUTF8(OLED_X_OFFSET + (OLED_WIDTH - titleWidth) / 2,
                      OLED_Y_OFFSET + 10, title);
 
-    // 两个并排选项框：选中项反白，并用小箭头指示。
-    // 72x40 小屏采用短标签，避免文字拥挤。
-    const int16_t boxY = OLED_Y_OFFSET + 16;
-    const int16_t boxH = 18;
-    const int16_t boxW = 31;
-    const int16_t leftX = OLED_X_OFFSET + 3;
-    const int16_t rightX = OLED_X_OFFSET + 38;
+    // 单选滚动布局：屏幕中间始终只显示当前选项。
+    const int16_t boxX = OLED_X_OFFSET + 16;
+    const int16_t boxY = OLED_Y_OFFSET + 17;
+    const int16_t boxW = 40;
+    const int16_t boxH = 17;
+    display.drawFrame(boxX, boxY, boxW, boxH);
 
-    display.setFont(u8g2_font_wqy12_t_gb2312);
-    const char* labels[2] = {"内置", "外置"};
-    const int16_t boxX[2] = {leftX, rightX};
+    const char* option = (rfModuleSelection == 0) ? "内置" : "外置";
+    int16_t optionWidth = display.getUTF8Width(option);
+    display.drawUTF8(boxX + (boxW - optionWidth) / 2,
+                     boxY + 13, option);
 
-    for (uint8_t i = 0; i < 2; ++i) {
-        const bool selected = (rfModuleSelection == i);
-        if (selected) {
-            display.drawBox(boxX[i], boxY, boxW, boxH);
-            display.setDrawColor(0);
-        } else {
-            display.drawFrame(boxX[i], boxY, boxW, boxH);
-            display.setDrawColor(1);
-        }
-
-        const int16_t labelWidth = display.getUTF8Width(labels[i]);
-        const int16_t labelX = boxX[i] + (boxW - labelWidth) / 2;
-        display.drawUTF8(labelX, boxY + 13, labels[i]);
-        display.setDrawColor(1);
+    // 左右箭头表示切换方向：内置向右可切换到外置，外置向左可切换到内置。
+    const int16_t arrowY = boxY + 8;
+    if (rfModuleSelection == 0) {
+        // 当前为内置，右侧箭头提示可向右切换。
+        display.drawLine(boxX + boxW + 3, arrowY, boxX + boxW + 8, arrowY);
+        display.drawLine(boxX + boxW + 5, arrowY - 3, boxX + boxW + 8, arrowY);
+        display.drawLine(boxX + boxW + 5, arrowY + 3, boxX + boxW + 8, arrowY);
+    } else {
+        // 当前为外置，左侧箭头提示可向左切换。
+        display.drawLine(boxX - 3, arrowY, boxX - 8, arrowY);
+        display.drawLine(boxX - 5, arrowY - 3, boxX - 8, arrowY);
+        display.drawLine(boxX - 5, arrowY + 3, boxX - 8, arrowY);
     }
 
-    // 箭头指向当前选中的选项框。
-    const int16_t arrowCenterX = boxX[rfModuleSelection] + boxW / 2;
-    display.drawTriangle(arrowCenterX - 3, OLED_Y_OFFSET + 13,
-                         arrowCenterX + 3, OLED_Y_OFFSET + 13,
-                         arrowCenterX, OLED_Y_OFFSET + 10);
     display.sendBuffer();
     lastScreen = currentScreen;
 }
