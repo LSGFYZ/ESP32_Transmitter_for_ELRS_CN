@@ -84,7 +84,7 @@ void drawBootLogo() {
     display.print("ELRS");
     
     display.setCursor(OLED_X_OFFSET + 50, OLED_Y_OFFSET + 36);
-    display.print("v1.3");
+    display.print("v1.4");
     
     display.sendBuffer();     
 }
@@ -130,9 +130,9 @@ void drawHomeScreen(float voltage, bool aircraftVoltage, int telemetryState,
     // 固定的电压来源标识：V 在横线上方=回传电压，V 在横线下方=本机电压。
     // 标识使用固定 X 坐标，绝不根据前方数字的长度重新定位。
     const int16_t voltageMarkX = 39 + OLED_X_OFFSET;
-    display.drawHLine(voltageMarkX - 1, 11 + OLED_Y_OFFSET, 5);
+    display.drawHLine(voltageMarkX - 1, 9 + OLED_Y_OFFSET, 5);
     display.setFont(u8g2_font_tiny5duo_tf);
-    display.setCursor(voltageMarkX, (aircraftVoltage ? 9 : 20) + OLED_Y_OFFSET);
+    display.setCursor(voltageMarkX, (aircraftVoltage ? 7 : 18) + OLED_Y_OFFSET);
     display.print("v");
 
     // ==========================================
