@@ -70,7 +70,7 @@
 #define CRSF_FRAME_LENGTH               24      // 帧长度字段值 = 类型 + 载荷 + CRC
 #define CRSF_CMD_PACKET_SIZE            8       // 命令包大小
 #define CRSF_TLM_PACKET_SIZE            10      // 遥测包大小
-#define CRSF_MAX_PARAMS                 40      // 参数集合容量（包含本地手台设置）
+#define CRSF_MAX_PARAMS                 32      // Maximum number of parameters
 #define CRSF_MAX_STRING_LEN             32      // 参数字符串最大长度
 #define CRSF_MAX_PARAM_DATA_LEN         256     // 参数数据最大长度
 #define CRSF_SUBTYPE_OPENTX_SYNC        0x10    // OpenTX 同步子类型标识
