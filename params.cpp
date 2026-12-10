@@ -81,7 +81,7 @@ uint8_t ParamCollection::nextInFolder() {
     for (int8_t i = 0; i < selectedParam; i++) {
         if (params[i].parentFolder == parentFolder && !params[i].hidden) {
             selectedParam = i;
-            return 2; // 循环跳转 → 内容向下滚动
+            return 1; // 循环回到首项仍保持向下翻页方向
         }
     }
     return 0; // 未找到（异常情况），不更新选中项
@@ -102,7 +102,7 @@ uint8_t ParamCollection::prevInFolder() {
     for (int8_t i = paramCount - 1; i > selectedParam ; i--) {
         if (params[i].parentFolder == parentFolder && !params[i].hidden) {
             selectedParam = i;
-            return 1; // 循环跳转 → 内容向上滚动
+            return 2; // 循环回到末项仍保持向上翻页方向
         }
     }
     return 0; // 未找到（异常情况）
