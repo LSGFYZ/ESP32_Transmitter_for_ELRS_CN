@@ -206,6 +206,10 @@ public:
 private:
    // ---- 私有属性 ----
    bool isHalfDuplex = false;           // 是否半双工模式标志
+   bool isTransmitting = false;          // 半双工当前是否正在发送
+   uint8_t halfDuplexPin = 21;           // 半双工共用信号线（GPIO21）
+   void duplexSetRx();                   // 切换为接收方向
+   void duplexSetTx();                   // 切换为发送方向
    
    // 同步相位追踪变量（用于精确对齐 ELRS 的帧时序）
    volatile uint32_t targetIntervalUs;         // 目标帧间隔(us)
