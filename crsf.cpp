@@ -13,6 +13,7 @@
 #include "crsf.h"
 
 #include <driver/gpio.h>
+#include <esp_rom_gpio.h>
 #include <hal/uart_ll.h>
 #include <soc/soc.h>
 #include <soc/uart_reg.h>
@@ -62,7 +63,7 @@ bool checkCrc(uint8_t *packet, uint8_t length) {
 // UART0 在 TX/RX 共用 GPIO 时，由软件切换 GPIO Matrix 方向和反相。
 void CRSF::duplexSetRx() {
     gpio_set_direction((gpio_num_t)halfDuplexPin, GPIO_MODE_INPUT);
-    gpio_matrix_in((gpio_num_t)halfDuplexPin, U0RXD_IN_IDX, true);
+    esp_rom_gpio_connect_in_signal(halfDuplexPin, U0RXD_IN_IDX, true);
     gpio_pulldown_en((gpio_num_t)halfDuplexPin);
     gpio_pullup_dis((gpio_num_t)halfDuplexPin);
 }
@@ -74,9 +75,9 @@ void CRSF::duplexSetTx() {
 
     // 断开 UART RX 输入，避免发送阶段把本机输出当作接收数据。
     constexpr uint8_t MATRIX_DETACH_IN_LOW = 0x30;
-    gpio_matrix_in(MATRIX_DETACH_IN_LOW, U0RXD_IN_IDX, false);
+    esp_rom_gpio_connect_in_signal(MATRIX_DETACH_IN_LOW, U0RXD_IN_IDX, false);
     // ELRS 官方半双工链路在 GPIO Matrix 中进行反相。
-    gpio_matrix_out((gpio_num_t)halfDuplexPin, U0TXD_OUT_IDX, true, false);
+    esp_rom_gpio_connect_out_signal(halfDuplexPin, U0TXD_OUT_IDX, true, false);
 }
 
 void CRSF::begin(uint8_t rxPin, uint8_t txPin, bool halfDuplex) {
