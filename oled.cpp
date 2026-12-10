@@ -108,9 +108,8 @@ void nextScreen() {
 void drawHomeScreen(float voltage, bool aircraftVoltage, int telemetryState,
                     uint8_t uplinkLQ, int16_t channels[],
                     int16_t minChannelValue, int16_t maxChannelValue) {
-    // aircraftVoltage 由主程序用于区分显示的是本机电压还是飞机回传电压。
-    // 当前主页只负责显示传入的 voltage 数值，保留该参数以匹配主程序接口。
-    (void)aircraftVoltage;
+    // aircraftVoltage=true 表示接收机回传电压；false 表示遥控器本机电压。
+    // 电压来源标识固定在数字右侧，不随数字宽度变化而左右移动。
 
     // 每次从空白画布重新绘制主页，再一次性发送整张画面。
     // 这样 R0/R2 都不依赖局部刷新区域的坐标换算。
@@ -122,10 +121,18 @@ void drawHomeScreen(float voltage, bool aircraftVoltage, int telemetryState,
     // ==========================================
     display.setFont(u8g2_font_logisoso16_tf);
     display.setCursor(6 + OLED_X_OFFSET, 16 + OLED_Y_OFFSET);
-    display.print(voltage, 1);
+    if (aircraftVoltage && voltage < 0.0f) {
+        display.print("--");
+    } else {
+        display.print(voltage, 1);
+    }
 
+    // 固定的电压来源标识：V 在横线上方=回传电压，V 在横线下方=本机电压。
+    // 标识使用固定 X 坐标，绝不根据前方数字的长度重新定位。
+    const int16_t voltageMarkX = 39 + OLED_X_OFFSET;
+    display.drawHLine(voltageMarkX - 1, 11 + OLED_Y_OFFSET, 5);
     display.setFont(u8g2_font_tiny5duo_tf);
-    display.setCursor(display.getCursorX() + 2, 10 + OLED_Y_OFFSET);
+    display.setCursor(voltageMarkX, (aircraftVoltage ? 9 : 20) + OLED_Y_OFFSET);
     display.print("v");
 
     // ==========================================
