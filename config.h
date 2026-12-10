@@ -125,6 +125,7 @@ public:
 
     // 保存当前选中的菜单项到 EEPROM/NVS 持久化存储
     void saveGlobalSettings();
+    void setRfModuleType(uint8_t moduleType);
 
     // 执行当前选中的命令（如重置所有设置）- 当前版本未实现
     void executeSettingsCommand();
