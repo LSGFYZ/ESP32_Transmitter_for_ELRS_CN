@@ -309,18 +309,23 @@ void drawRfModuleSettingsScreen(uint8_t currentType) {
     display.drawUTF8(boxX + (boxW - optionWidth) / 2,
                      boxY + 13, option);
 
-    // 左右箭头表示切换方向：内置向右可切换到外置，外置向左可切换到内置。
-    const int16_t arrowY = boxY + 8;
+    // 复用系统菜单原生左右箭头样式：黑色底框 + 白色三角形。
+    // 当前为内置时，显示右箭头，表示可以向右切换到外置。
     if (rfModuleSelection == 0) {
-        // 当前为内置，右侧箭头提示可向右切换。
-        display.drawLine(boxX + boxW + 3, arrowY, boxX + boxW + 8, arrowY);
-        display.drawLine(boxX + boxW + 5, arrowY - 3, boxX + boxW + 8, arrowY);
-        display.drawLine(boxX + boxW + 5, arrowY + 3, boxX + boxW + 8, arrowY);
+        display.setDrawColor(0);
+        display.drawBox(OLED_X_OFFSET + 66, OLED_Y_OFFSET + 14, 5, 11);
+        display.setDrawColor(1);
+        display.drawTriangle(OLED_X_OFFSET + 67, OLED_Y_OFFSET + 15,
+                             OLED_X_OFFSET + 67, OLED_Y_OFFSET + 23,
+                             OLED_X_OFFSET + 71, OLED_Y_OFFSET + 19);
     } else {
-        // 当前为外置，左侧箭头提示可向左切换。
-        display.drawLine(boxX - 3, arrowY, boxX - 8, arrowY);
-        display.drawLine(boxX - 5, arrowY - 3, boxX - 8, arrowY);
-        display.drawLine(boxX - 5, arrowY + 3, boxX - 8, arrowY);
+        // 当前为外置时，显示左箭头，表示可以向左切换到内置。
+        display.setDrawColor(0);
+        display.drawBox(OLED_X_OFFSET + 0, OLED_Y_OFFSET + 14, 5, 11);
+        display.setDrawColor(1);
+        display.drawTriangle(OLED_X_OFFSET + 4, OLED_Y_OFFSET + 15,
+                             OLED_X_OFFSET + 4, OLED_Y_OFFSET + 23,
+                             OLED_X_OFFSET + 0, OLED_Y_OFFSET + 19);
     }
 
     display.sendBuffer();
