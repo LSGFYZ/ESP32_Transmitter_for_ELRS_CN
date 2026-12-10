@@ -9,6 +9,7 @@ static const UiTranslation UI_TRANSLATIONS[] = {
     {"TX Module", "发射模块"}, {"Stick Mode", "摇杆模式"},
     {"ADC Filter", "摇杆滤波"}, {"Deadband", "中位死区"},
     {"Long Press", "长按时间"}, {"Volt Scale", "电压校准"},
+    {"RF Module", "高频头类型"}, {"Internal", "内置高频头"}, {"External", "外置高频头"},
     {"Ail/Roll", "副翼/横滚"}, {"Ele/Pitch", "升降/俯仰"},
     {"Throttle", "油门"}, {"Rud/Yaw", "方向/偏航"},
     {"Center Throt", "油门居中"}, {"Ail Reverse", "副翼反向"},
