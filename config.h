@@ -94,6 +94,7 @@ struct HandsetSettings {
     uint16_t deadband;          // 摇杆死区大小：消除中心抖动
     uint16_t auxLongPress;      // AUX 长按时间（毫秒），可覆盖默认值
     uint16_t voltageScale;      // 电压缩放系数，适配不同分压电阻
+    uint8_t rfModuleType;        // 0=内置高频头(GPIO21 TX/GPIO20 RX)，1=外置高频头(GPIO21单线半双工)
     bool throttleCentered;      // 油门是否居中：true=双向油门（如车模），false=单向油门（飞行器）
 
     bool reverse[4];            // 四主通道反向标志：索引对应 A/E/T/R，true=反向
