@@ -281,6 +281,7 @@ void drawChannelOutputsScreen(int16_t channels[], int16_t min, int16_t max) {
 static uint8_t rfModuleSelection = 1;
 static bool rfModuleSelectionNeedsSync = true;
 static uint8_t rfModulePreviousSelection = 1;
+static uint8_t rfModuleTransitionFrom = 1;
 static unsigned long rfModuleTransitionStart = 0;
 static bool rfModuleTransitionActive = false;
 
@@ -288,12 +289,14 @@ void drawRfModuleSettingsScreen(uint8_t currentType) {
     if (rfModuleSelectionNeedsSync) {
         rfModuleSelection = currentType > 1 ? 1 : currentType;
         rfModulePreviousSelection = rfModuleSelection;
+        rfModuleTransitionFrom = rfModuleSelection;
         rfModuleSelectionNeedsSync = false;
         rfModuleTransitionActive = false;
     }
 
     const unsigned long now = millis();
     if (rfModuleSelection != rfModulePreviousSelection) {
+        rfModuleTransitionFrom = rfModulePreviousSelection;
         rfModulePreviousSelection = rfModuleSelection;
         rfModuleTransitionStart = now;
         rfModuleTransitionActive = true;
@@ -328,7 +331,7 @@ void drawRfModuleSettingsScreen(uint8_t currentType) {
     // 中央文字区域避开两侧箭头；切换时旧选项滑出、新选项滑入。
     display.setFont(u8g2_font_wqy12_t_gb2312);
     const char* currentText = (rfModuleSelection == 0) ? "内置" : "外置";
-    const char* previousText = (rfModulePreviousSelection == 0) ? "内置" : "外置";
+    const char* previousText = (rfModuleTransitionFrom == 0) ? "内置" : "外置";
     const int16_t centerX = OLED_X_OFFSET + OLED_WIDTH / 2;
     const int16_t textY = OLED_Y_OFFSET + 31;
     const int16_t textWidth = display.getUTF8Width(currentText);
