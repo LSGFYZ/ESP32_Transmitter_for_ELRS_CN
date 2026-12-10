@@ -324,8 +324,8 @@ void drawRfModuleSettingsScreen(uint8_t currentType) {
 
     // 文字使用 ELRS 选择参数相同的中线和基线；切换时整项横向滑动。
     display.setFont(u8g2_font_wqy12_t_gb2312);
-    const char* currentText = (rfModuleSelection == 0) ? "内置" : "外置";
-    const char* previousText = (rfModuleTransitionFrom == 0) ? "内置" : "外置";
+    const char* currentText = (rfModuleSelection == 0) ? "全双工" : "半双工";
+    const char* previousText = (rfModuleTransitionFrom == 0) ? "全双工" : "半双工";
     const int16_t centerX = OLED_X_OFFSET + OLED_WIDTH / 2;
     const int16_t textY = OLED_Y_OFFSET + 31;
     const int16_t currentWidth = display.getUTF8Width(currentText);
