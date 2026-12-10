@@ -12,6 +12,12 @@
  
 #include "crsf.h"
 
+#include <driver/gpio.h>
+#include <hal/uart_ll.h>
+#include <soc/soc.h>
+#include <soc/uart_reg.h>
+#include <soc/gpio_sig_map.h>
+
 // ==================== CRSF CRC8 校验实现 ====================
 // 查表法 CRC8，来源于 CRSF 协议文档 rev7
 // 多项式: 0xD5 (x^8 + x^7 + x^6 + x^4 + x^2 + 1)
@@ -52,20 +58,43 @@ bool checkCrc(uint8_t *packet, uint8_t length) {
 }
 
 // ==================== 串口初始化 ====================
+// ESP32-C3 半双工方向控制：参考 ExpressLRS 官方 CRSFHandset 实现。
+// UART0 在 TX/RX 共用 GPIO 时，由软件切换 GPIO Matrix 方向和反相。
+void CRSF::duplexSetRx() {
+    gpio_set_direction((gpio_num_t)halfDuplexPin, GPIO_MODE_INPUT);
+    gpio_matrix_in((gpio_num_t)halfDuplexPin, U0RXD_IN_IDX, true);
+    gpio_pulldown_en((gpio_num_t)halfDuplexPin);
+    gpio_pullup_dis((gpio_num_t)halfDuplexPin);
+}
+
+void CRSF::duplexSetTx() {
+    gpio_set_pull_mode((gpio_num_t)halfDuplexPin, GPIO_FLOATING);
+    gpio_set_level((gpio_num_t)halfDuplexPin, 0);
+    gpio_set_direction((gpio_num_t)halfDuplexPin, GPIO_MODE_OUTPUT);
+
+    // 断开 UART RX 输入，避免发送阶段把本机输出当作接收数据。
+    constexpr uint8_t MATRIX_DETACH_IN_LOW = 0x30;
+    gpio_matrix_in(MATRIX_DETACH_IN_LOW, U0RXD_IN_IDX, false);
+    // ELRS 官方半双工链路在 GPIO Matrix 中进行反相。
+    gpio_matrix_out((gpio_num_t)halfDuplexPin, U0TXD_OUT_IDX, true, false);
+}
+
 void CRSF::begin(uint8_t rxPin, uint8_t txPin, bool halfDuplex) {
-  isHalfDuplex = halfDuplex;
-  if (isHalfDuplex) {
-    // 半双工模式：TX 和 RX 共用同一引脚
-    // 921600 baud, SERIAL_8N1, RX=txPin, TX=txPin（收发同脚）
-    ELRS_PORT.begin(SERIAL_BAUDRATE, SERIAL_8N1, txPin, txPin); 
-    // 配置 GPIO 为开漏输出模式 + 上拉电阻（半双工总线必须）
-    pinMode(txPin, OUTPUT_OPEN_DRAIN);
-    digitalWrite(txPin, HIGH); // 拉高总线（空闲状态）
-  } else {
-    // 全双工模式：TX 和 RX 使用独立引脚
-    // 921600 baud, SERIAL_8N1, RX=GPIO20, TX=GPIO21
-    ELRS_PORT.begin(SERIAL_BAUDRATE, SERIAL_8N1, rxPin, txPin); 
-  }
+    isHalfDuplex = halfDuplex;
+    isTransmitting = false;
+
+    if (isHalfDuplex) {
+        // 物理上只有一根 CRSF 信号线：RX 和 TX 都必须使用 GPIO21。
+        // 保留 SERIAL_BAUDRATE=921600，不改变原有链路速率。
+        halfDuplexPin = txPin;
+        ELRS_PORT.begin(SERIAL_BAUDRATE, SERIAL_8N1,
+                        halfDuplexPin, halfDuplexPin, false, 0);
+        ELRS_PORT.setTimeout(0);
+        duplexSetRx();
+    } else {
+        // 原有全双工路径保持不变。
+        ELRS_PORT.begin(SERIAL_BAUDRATE, SERIAL_8N1, rxPin, txPin);
+    }
 }
 
 // ==================== 发送 16 通道数据 ====================
@@ -162,16 +191,17 @@ void CRSF::crsfQueuePacket(uint8_t packet[], uint8_t packetLength) {
 
 // ==================== 底层串口写入（含半双工回显清除）====================
 void CRSF::crsfWritePacket(uint8_t packet[], uint8_t packetLength) {
-    ELRS_PORT.write(packet, packetLength);
     if (isHalfDuplex) {
-      // ⚠️ 半双工关键操作：必须 flush 等待发送完成
-      // 否则后续读取会收到自己发出的数据（回显），导致解析错乱
-      ELRS_PORT.flush(); 
-      // 清除串口缓冲区中的回显数据
-      while (ELRS_PORT.available() > 0) {
-        ELRS_PORT.read(); // 丢弃所有回显字节
-      }   
-    } 
+        // 先切换为发送方向；RX 在发送期间从 GPIO Matrix 断开。
+        duplexSetTx();
+        isTransmitting = true;
+    }
+
+    ELRS_PORT.write(packet, packetLength);
+
+    // 不在这里 flush 或清空 RX 缓冲区。
+    // 下一轮 crsfReadTelemetry() 检测到 UART0 真正发送完成后再切回 RX，
+    // 避免阻塞主循环，也避免误删模块刚回传的 Lua/遥测数据。
 }
 
 // ==================== 解析链路统计遥测包 ====================
@@ -278,6 +308,16 @@ uint32_t CRSF::crsfNextInterval() {
 // ==================== 遥测数据接收与解析状态机 ====================
 // 在主循环中持续调用，非阻塞设计
 void CRSF::crsfReadTelemetry() {
+    // 半双工：只有 UART0 的移位寄存器也发送完成后，才能释放总线接收。
+    // uart_ll_is_tx_idle() 与 ExpressLRS 官方 handset 的判断方式一致。
+    if (isHalfDuplex && isTransmitting) {
+        if (!uart_ll_is_tx_idle(UART_LL_GET_HW(0))) {
+            return;
+        }
+        isTransmitting = false;
+        duplexSetRx();
+    }
+
     // --- 阶段1: 从串口读取并组装数据包 ---
     while (ELRS_PORT.available() > 0) {
         // 快速过滤：接受手台(0xEA)、Lua脚本(0xEF)以及标准 CRSF 帧地址/同步字节(0xC8)
