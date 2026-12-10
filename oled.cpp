@@ -425,31 +425,56 @@ void drawMenuItem(const crsfParameter& menuItem, int offsetX, int offsetY) {
 }
 
 
-// Animation configuration
-// 0 = No animation
-// 1 = Animate Up
-// 2 = Animate Down
-// 3 = Animate Left
-// 4 = Animate Right
-static uint8_t activeMenuAnimation = 0;   // Stores the current running animation type (1-4)
-static unsigned long menuAnimStartTime = 0;
-const unsigned long ANIM_DURATION = 500; // Transition duration in milliseconds
-// Menu Item tracking
-static int prevMenuItemIndex = 0;   // Track where we came from
-static int currentMenuItemIndex = 0;// Track where we are going
+// 菜单动画状态按 ParamCollection 实例分别保存，避免 ELRS 菜单与本机系统菜单互相污染。
+struct MenuAnimationState {
+    uint8_t activeMenuAnimation = 0;
+    unsigned long menuAnimStartTime = 0;
+    int prevMenuItemIndex = 0;
+    int currentMenuItemIndex = 0;
+
+    uint8_t activeEditAnimation = 0;
+    unsigned long editAnimStartTime = 0;
+    int32_t prevEditValue = 0;
+    int32_t currentEditValue = 0;
+};
+
+static MenuAnimationState menuAnimationStates[2];
+static const ParamCollection* menuAnimationOwners[2] = { nullptr, nullptr };
+
+static MenuAnimationState& getMenuAnimationState(const ParamCollection& menu) {
+    // 已登记的菜单实例直接取回自己的动画状态。
+    for (uint8_t i = 0; i < 2; ++i) {
+        if (menuAnimationOwners[i] == &menu) return menuAnimationStates[i];
+    }
+
+    // 首次使用时分配空槽位；当前固件只有 ELRS 与本机设置两套菜单。
+    for (uint8_t i = 0; i < 2; ++i) {
+        if (menuAnimationOwners[i] == nullptr) {
+            menuAnimationOwners[i] = &menu;
+            menuAnimationStates[i] = MenuAnimationState();
+            return menuAnimationStates[i];
+        }
+    }
+
+    // 防御性回退：若未来增加第三套菜单，避免越界访问。
+    return menuAnimationStates[0];
+}
+
+const unsigned long ANIM_DURATION = 500; // 保持原有动画时长，本次只隔离状态
 
 void animateMenu(const ParamCollection& menu) {
-    if (activeMenuAnimation == 0) {
+    MenuAnimationState& animation = getMenuAnimationState(menu);
+    if (animation.activeMenuAnimation == 0) {
         // Standard State: No active transition requested, render static layout normally
         drawMenuItem(menu.getCurrentParam(), 0, 0);
     } 
     else {
         // Animation Active: Calculate step frame interpolation
-        unsigned long elapsed = millis() - menuAnimStartTime;
+        unsigned long elapsed = millis() - animation.menuAnimStartTime;
         
         if (elapsed >= ANIM_DURATION) {
             // Animation complete: clean state tracking parameters
-            activeMenuAnimation = 0;
+            animation.activeMenuAnimation = 0;
             drawMenuItem(menu.getCurrentParam(), 0, 0);
         } 
         else {
@@ -460,7 +485,7 @@ void animateMenu(const ParamCollection& menu) {
             int offsetX_Curr = 0, offsetY_Curr = 0;
 
             // Compute precise Pixel offsets based on target translation paths
-            switch (activeMenuAnimation) {
+            switch (animation.activeMenuAnimation) {
                 case 1: // Animate Up (New item enters from bottom)
                     offsetY_Prev = - (OLED_HEIGHT * progress) / 1000;
                     offsetY_Curr = OLED_HEIGHT - (OLED_HEIGHT * progress) / 1000;
@@ -480,8 +505,8 @@ void animateMenu(const ParamCollection& menu) {
             }
 
             // Render both states into the active full-buffer layout sequentially
-            drawMenuItem(menu.getParam(prevMenuItemIndex), offsetX_Prev, offsetY_Prev);
-            drawMenuItem(menu.getParam(currentMenuItemIndex), offsetX_Curr, offsetY_Curr);
+            drawMenuItem(menu.getParam(animation.prevMenuItemIndex), offsetX_Prev, offsetY_Prev);
+            drawMenuItem(menu.getParam(animation.currentMenuItemIndex), offsetX_Curr, offsetY_Curr);
         }
     }    
 }
@@ -524,29 +549,19 @@ void drawEditValue(const crsfParameter& menuItem, int32_t editValue, int offsetX
     display.setMaxClipWindow();
 }
 
-// Animation configuration
-// 0 = No animation
-// 1 = Animate Up
-// 2 = Animate Down
-// 3 = Animate Left
-// 4 = Animate Right
-static uint8_t activeEditAnimation = 0;   // Stores the current running animation type (1-4)
-static unsigned long editAnimStartTime = 0;
-// Edit Value tracking
-static int prevEditValue = 0;   // Track where we came from
-static int currentEditValue = 0;// Track where we are going
 void animateEditValue(const ParamCollection& menu) {
-    if (activeEditAnimation == 0) {
+    MenuAnimationState& animation = getMenuAnimationState(menu);
+    if (animation.activeEditAnimation == 0) {
         // Standard State: No active transition requested, render static layout normally
         drawEditValue(menu.getCurrentParam(), menu.editValue, 0, 0);
     } 
     else {
         // Animation Active: Calculate step frame interpolation
-        unsigned long elapsed = millis() - editAnimStartTime;
+        unsigned long elapsed = millis() - animation.editAnimStartTime;
         
         if (elapsed >= ANIM_DURATION) {
             // Animation complete: clean state tracking parameters
-            activeEditAnimation = 0;
+            animation.activeEditAnimation = 0;
             drawEditValue(menu.getCurrentParam(), menu.editValue, 0, 0);
         } 
         else {
@@ -557,7 +572,7 @@ void animateEditValue(const ParamCollection& menu) {
             int offsetX_Curr = 0, offsetY_Curr = 0;
 
             // Compute precise Pixel offsets based on target translation paths
-            switch (activeEditAnimation) {
+            switch (animation.activeEditAnimation) {
                 case 1: // Animate Up (New value enters from bottom)
                     offsetY_Prev = - (OLED_HEIGHT * progress) / 1000;
                     offsetY_Curr = OLED_HEIGHT - (OLED_HEIGHT * progress) / 1000;
@@ -577,8 +592,8 @@ void animateEditValue(const ParamCollection& menu) {
             }
 
             // Render both states into the active full-buffer layout sequentially
-            drawEditValue(menu.getCurrentParam(), prevEditValue, offsetX_Prev, offsetY_Prev);
-            drawEditValue(menu.getCurrentParam(), currentEditValue, offsetX_Curr, offsetY_Curr);
+            drawEditValue(menu.getCurrentParam(), animation.prevEditValue, offsetX_Prev, offsetY_Prev);
+            drawEditValue(menu.getCurrentParam(), animation.currentEditValue, offsetX_Curr, offsetY_Curr);
         }
     }    
 }
@@ -648,6 +663,7 @@ void drawPopup(const ParamCollection& menu) {
 //  1: Save menu item
 //  2: Execute command
 int navigateMenu(ParamCollection &menu, uint8_t direction) {
+    MenuAnimationState& animation = getMenuAnimationState(menu);
     uint8_t nextMenuAnimation;
     uint8_t nextEditAnimation;
     int returnVal = 0;
@@ -711,12 +727,12 @@ int navigateMenu(ParamCollection &menu, uint8_t direction) {
             }
             // If the joystick movement resulted in an animation
             if (nextMenuAnimation != 0) {
-                activeMenuAnimation = nextMenuAnimation;
-                menuAnimStartTime = millis(); // Start the timer clock
+                animation.activeMenuAnimation = nextMenuAnimation;
+                animation.menuAnimStartTime = millis(); // Start the timer clock
                 
                 // Capture current menu item index (selectedParam) before updating the active item
-                prevMenuItemIndex = currentMenuItemIndex;
-                currentMenuItemIndex = menu.selectedParam;
+                animation.prevMenuItemIndex = animation.currentMenuItemIndex;
+                animation.currentMenuItemIndex = menu.selectedParam;
             }            
             break;
 
@@ -750,12 +766,12 @@ int navigateMenu(ParamCollection &menu, uint8_t direction) {
             }
             // If the joystick movement resulted in an animation
             if (nextEditAnimation != 0) {
-                activeEditAnimation = nextEditAnimation;
-                editAnimStartTime = millis(); // Start the timer clock
+                animation.activeEditAnimation = nextEditAnimation;
+                animation.editAnimStartTime = millis(); // Start the timer clock
                 
                 // Capture current menu item index (selectedParam) before updating the active item
-                prevEditValue = currentEditValue;
-                currentEditValue = menu.editValue;
+                animation.prevEditValue = animation.currentEditValue;
+                animation.currentEditValue = menu.editValue;
             }       
             break;
     }
