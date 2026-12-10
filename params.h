@@ -9,7 +9,7 @@
 #include <Arduino.h>
 
 // ==================== CRSF 参数系统常量定义 ====================
-#define CRSF_MAX_PARAMS                 40   // 参数集合容量；为本地系统菜单预留额外项目
+#define CRSF_MAX_PARAMS                 32   // Maximum number of parameters
 #define CRSF_MAX_STRING_LEN             32   // 标签/单位/选项文本最大长度
 #define CRSF_MAX_PARAM_DATA_LEN         256  // 值字符串缓冲区大小（用于 INFO/COMMAND 类型）
 
