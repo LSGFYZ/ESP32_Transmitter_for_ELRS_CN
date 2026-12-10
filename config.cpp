@@ -60,12 +60,9 @@ void Handset::loadGlobalSettings(bool initialize) {
     addNumericParam(idx, 0, CRSF_UINT16, "Volt Scale", globalSettings.voltageScale, 100, 2000, 5, "");
     idx++;
 
-    // 高频头类型：默认外置，兼容当前 GPIO21 单线半双工硬件连接。
+    // 高频头类型由独立的主页面设置，不放在系统菜单树中。
     globalSettings.rfModuleType = configPrefs.getUChar("RF Module", 1);
     if (globalSettings.rfModuleType > 1) globalSettings.rfModuleType = 1;
-    addChoiceParam(idx, 0, "RF Module", {"Internal", "External"},
-                   globalSettings.rfModuleType, 0, 1);
-    idx++;
 
     // --- 四通道动态子菜单构建 ---
     // 每个通道生成一个文件夹，内含反向/行程/曲线等子项
@@ -205,6 +202,20 @@ void Handset::saveGlobalSettings() {
     }
 
     loadGlobalSettings(false);
+}
+
+// 独立高频头设置页确认后保存类型，并重启以重新初始化 UART/GPIO。
+void Handset::setRfModuleType(uint8_t moduleType) {
+    if (moduleType > 1 || moduleType == globalSettings.rfModuleType) return;
+
+    configPrefs.begin("settings", false);
+    configPrefs.putUChar("RF Module", moduleType);
+    configPrefs.end();
+
+    globalSettings.rfModuleType = moduleType;
+    Serial.println("[RF] Module type changed; rebooting to apply UART mode...");
+    delay(500);
+    ESP.restart();
 }
 
 // ==================== 执行本地设置命令（预留接口）====================
