@@ -513,9 +513,12 @@ void drawEditValue(const crsfParameter& menuItem, int32_t editValue, int offsetX
         case CRSF_TEXT_SELECTION:
             display.setClipWindow(OLED_X_OFFSET+10, OLED_Y_OFFSET+15, OLED_X_OFFSET+OLED_WIDTH-10, OLED_Y_OFFSET+OLED_HEIGHT-1);
             snprintf(buffer, sizeof(buffer), "%s%s", menuItem.choices[editValue].text, menuItem.units);
-            textWidth = getUiTextWidth(buffer);
-            centerX = (OLED_WIDTH - textWidth) / 2;
-            drawUiStr(OLED_X_OFFSET + centerX + offsetX, OLED_Y_OFFSET + 31 + offsetY, buffer);
+            // 长选项（例如 ELRS Packet Rate）使用与菜单浏览页相同的横向滚动显示，
+            // 避免文字被居中后直接裁剪，导致无法辨认完整选项。
+            drawScrollingMenuValue(buffer,
+                                   OLED_X_OFFSET + 10 + offsetX,
+                                   OLED_Y_OFFSET + 31 + offsetY,
+                                   OLED_WIDTH - 20);
             break;   
     }
     display.setMaxClipWindow();
