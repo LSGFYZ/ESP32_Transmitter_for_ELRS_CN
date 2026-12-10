@@ -130,9 +130,11 @@ void drawHomeScreen(float voltage, bool aircraftVoltage, int telemetryState,
     // 固定的电压来源标识：V 在横线上方=回传电压，V 在横线下方=本机电压。
     // 标识使用固定 X 坐标，绝不根据前方数字的长度重新定位。
     const int16_t voltageMarkX = 39 + OLED_X_OFFSET;
-    display.drawHLine(voltageMarkX - 1, 9 + OLED_Y_OFFSET, 5);
     display.setFont(u8g2_font_tiny5duo_tf);
-    display.setCursor(voltageMarkX, (aircraftVoltage ? 7 : 18) + OLED_Y_OFFSET);
+    // 横线与小写 v 使用同一字体宽度、同一起始 X，确保两者等宽并上下对齐。
+    const int16_t voltageMarkWidth = display.getStrWidth("v");
+    display.drawHLine(voltageMarkX, 7 + OLED_Y_OFFSET, voltageMarkWidth);
+    display.setCursor(voltageMarkX, (aircraftVoltage ? 5 : 16) + OLED_Y_OFFSET);
     display.print("v");
 
     // ==========================================
