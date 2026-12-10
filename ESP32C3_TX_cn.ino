@@ -1057,7 +1057,10 @@ void statusDisplay(){
                 break;
             case CHANNEL_MENU: 
                 drawMenuScreen(transmitter.handsetSettingsMenu);
-                break; 
+                break;
+            case RF_MODULE_SETTINGS:
+                drawRfModuleSettingsScreen(transmitter.globalSettings.rfModuleType);
+                break;
             case BT_JOYSTICK: 
                 drawBtJoystickScreen(btJoystickModeActive);
                 break;
