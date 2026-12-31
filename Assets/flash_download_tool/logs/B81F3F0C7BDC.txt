@@ -1,0 +1,132 @@
+*************************** START ****************************
+Chip: ESP32C3
+Download mode: uart
+Start time: 20260814-19:34
+Connect baud: 115200
+Com:COM11
+connecting...
+manufacturer_id: 0x46
+device_id: 0x4016
+fs:0x200200
+
+Leaving...
+com closed
+Total use time: 4 s
+Download result: PASS
+*************************** END ****************************
+
+*************************** START ****************************
+Chip: ESP32C3
+Download mode: uart
+Start time: 20260814-19:36
+Connect baud: 115200
+Com:COM11
+connecting...
+manufacturer_id: 0x46
+device_id: 0x4016
+fs:0x200200
+address/file: 0 d:\Users\FYZ\Desktop\FPV\flash_download_tool\dl_temp\bin_tmp\downloadPanel1\Generic ESP32C3 PWM 2.4Ghz RX as External TX.bin
+Wrote 1369712 bytes (827225 compressed) at 0x00000000 in 4.8 seconds (effective 2268.7 kbit/s)...
+File: d:\Users\FYZ\Desktop\FPV\flash_download_tool\dl_temp\bin_tmp\downloadPanel1\Generic ESP32C3 PWM 2.4Ghz RX as External TX.bin
+File  md5: 015c7a76dee8193859346812c0f7b48a
+Flash md5: 015c7a76dee8193859346812c0f7b48a
+Hash of data verified.
+
+Leaving...
+com closed
+Total use time: 8 s
+Download result: PASS
+*************************** END ****************************
+
+*************************** START ****************************
+Chip: ESP32C3
+Download mode: uart
+Start time: 20260814-19:37
+Connect baud: 115200
+Com:COM11
+connecting...
+manufacturer_id: 0x46
+device_id: 0x4016
+fs:0x200200
+address/file: 0 d:\Users\FYZ\Desktop\FPV\flash_download_tool\dl_temp\bin_tmp\downloadPanel1\Generic ESP32C3 PWM 2.4Ghz RX.bin
+Wrote 1164736 bytes (702113 compressed) at 0x00000000 in 4.1 seconds (effective 2259.0 kbit/s)...
+File: d:\Users\FYZ\Desktop\FPV\flash_download_tool\dl_temp\bin_tmp\downloadPanel1\Generic ESP32C3 PWM 2.4Ghz RX.bin
+File  md5: 7f851fc48f8a45afad75f1b8b40adeb0
+Flash md5: 7f851fc48f8a45afad75f1b8b40adeb0
+Hash of data verified.
+
+Leaving...
+com closed
+Total use time: 7 s
+Download result: PASS
+*************************** END ****************************
+
+*************************** START ****************************
+Chip: ESP32C3
+Download mode: uart
+Start time: 20260814-19:39
+Connect baud: 115200
+Com:COM11
+connecting...
+manufacturer_id: 0x46
+device_id: 0x4016
+fs:0x200200
+address/file: 0 d:\Users\FYZ\Desktop\FPV\flash_download_tool\dl_temp\bin_tmp\downloadPanel1\Generic ESP32C3 PWM 2.4Ghz RX as External TX.bin
+Wrote 1369712 bytes (827225 compressed) at 0x00000000 in 4.9 seconds (effective 2257.4 kbit/s)...
+File: d:\Users\FYZ\Desktop\FPV\flash_download_tool\dl_temp\bin_tmp\downloadPanel1\Generic ESP32C3 PWM 2.4Ghz RX as External TX.bin
+File  md5: 015c7a76dee8193859346812c0f7b48a
+Flash md5: 015c7a76dee8193859346812c0f7b48a
+Hash of data verified.
+
+Leaving...
+com closed
+Total use time: 8 s
+Download result: PASS
+*************************** END ****************************
+
+*************************** START ****************************
+Chip: ESP32C3
+Download mode: usb
+Start time: 20261015-18:17
+Connect baud: 115200
+Com:COM11
+connecting...
+manufacturer_id: 0x46
+device_id: 0x4016
+fs:0x200200
+address/file: 0 d:\Users\FYZ\Desktop\FPV\flash_download_tool\dl_temp\bin_tmp\downloadPanel1\ESP32C3-TX.bin
+Wrote 4194304 bytes (421092 compressed) at 0x00000000 in 7.0 seconds (effective 4763.3 kbit/s)...
+File: d:\Users\FYZ\Desktop\FPV\flash_download_tool\dl_temp\bin_tmp\downloadPanel1\ESP32C3-TX.bin
+File  md5: 78654d9799ac179256de13632644f4db
+Flash md5: 78654d9799ac179256de13632644f4db
+Hash of data verified.
+
+Leaving...
+com closed
+Total use time: 12 s
+Download result: PASS
+*************************** END ****************************
+
+*************************** START ****************************
+Chip: ESP32C3
+Download mode: usb
+Start time: 20261019-19:56
+Connect baud: 115200
+Com:COM11
+connecting...
+manufacturer_id: 0x46
+device_id: 0x4016
+fs:0x200200
+address/file: 0 d:\Users\FYZ\Desktop\FPV\flash_download_tool\dl_temp\bin_tmp\downloadPanel1\ESP32C3-TX.bin
+Wrote 4194304 bytes (421092 compressed) at 0x00000000 in 7.2 seconds (effective 4630.9 kbit/s)...
+File: d:\Users\FYZ\Desktop\FPV\flash_download_tool\dl_temp\bin_tmp\downloadPanel1\ESP32C3-TX.bin
+File  md5: 78654d9799ac179256de13632644f4db
+Flash md5: 78654d9799ac179256de13632644f4db
+Hash of data verified.
+
+Leaving...
+com closed
+Total use time: 12 s
+Download result: PASS
+*************************** END ****************************
+
